@@ -1,0 +1,25 @@
+"root":{4 items
+"backbone":string"mobilenetv3_small_100"
+"n_folds":int5
+"pawpularity_cv":{5 items
+"dummy_mean_rmse":float20.5912
+"metadata_only_rmse":float20.5929
+"embeddings_ridge_rmse":float19.287
+"embeddings_lgb_rmse":float18.7754
+"ridge_lgb_blend_rmse":float18.7317
+}
+"flag_roc_auc":{12 items
+"Subject Focus":float0.8246
+"Eyes":float0.7672
+"Face":float0.7841
+"Near":float0.8949
+"Action":float0.6089
+"Accessory":float0.7529
+"Group":float0.8349
+"Collage":float0.9337
+"Human":float0.8893
+"Occlusion":float0.8844
+"Info":float0.8562
+"Blur":float0.7769
+}
+}
