@@ -233,7 +233,66 @@ with tab2:
             st.write(bio)
 
             pct = min(st.session_state.raised_usd / goal_usd, 1.0)
-            st.progress(pct, text=f"${st.session_state.raised_usd} raised of${goal_usd} goal ({pct:.0%})")
+            st.progress(pct, text=f"${st.session_state.raised_usd} raised of ${goal_usd} goal ({pct:.0%})")
 
             st.markdown("**Choose a Virtual Sponsorship Tier (Simulated):**")
-            b1, b2, b
+            b1, b2, b3 = st.columns(3)
+            tiers = [
+                (b1, 5, "🥣 $5 Food"),
+                (b2, 15, "💉 $15 Vaccine"),
+                (b3, 30, "🩺 $30 Vet Check"),
+            ]
+            for col_btn, amount, btn_label in tiers:
+                if col_btn.button(btn_label, use_container_width=True):
+                    st.session_state.raised_usd += amount
+                    shelter_net = round(amount * 0.95, 2)
+                    platform_fee = round(amount * 0.05, 2)
+                    st.session_state.donations.append(
+                        f"Sponsored **${amount}** ({btn_label}) — **${shelter_net:.2f}** to {shelter_name}, **${platform_fee:.2f}** platform upkeep"
+                    )
+                    st.rerun()
+
+            if st.session_state.donations:
+                st.success(f"Thank you! Latest simulated receipt:\n\n{st.session_state.donations[-1]}")
+
+# ==========================================
+# TAB 3: MODEL & COST TRANSPARENCY
+# ==========================================
+with tab3:
+    st.subheader("5-Fold Cross-Validation Results (Kaggle Notebook)")
+    st.markdown(f"**Vision Backbone:** `{cv_metrics['backbone']}` *(frozen embeddings, CPU-friendly)*")
+
+    MODEL_LABELS = {
+        "dummy_mean_rmse": "Dummy Mean Baseline",
+        "metadata_only_rmse": "Metadata-Only Baseline (12 Flags)",
+        "embeddings_ridge_rmse": "MobileNetV3 + Ridge (Deployed)",
+        "embeddings_lgb_rmse": "MobileNetV3 + LightGBM",
+        "ridge_lgb_blend_rmse": "Ridge + LightGBM Blend (Best CV)",
+    }
+
+    cv_rows = [
+        (MODEL_LABELS.get(k, k), round(v, 4))
+        for k, v in cv_metrics["pawpularity_cv"].items()
+    ]
+    cv_df = pd.DataFrame(cv_rows, columns=["Model / Baseline", "5-Fold OOF RMSE (lower is better)"])
+    st.dataframe(cv_df, hide_index=True, use_container_width=True)
+
+    st.subheader("Photo Diagnostic Classifiers (5-Fold OOF ROC-AUC)")
+    st.caption("Note: `Action` (0.6089 AUC) is intentionally excluded from live coaching tips to avoid noisy advice.")
+    auc_df = pd.DataFrame(
+        sorted(cv_metrics["flag_roc_auc"].items(), key=lambda x: x[1], reverse=True),
+        columns=["Photo Flag", "5-Fold OOF ROC-AUC"],
+    )
+    st.dataframe(auc_df, hide_index=True, use_container_width=True)
+
+    st.subheader("Unit Economics (Per 1,000 Active Monthly Users)")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        with st.container(border=True):
+            st.metric("Exported Model Size", "421.7 KB")
+    with c2:
+        with st.container(border=True):
+            st.metric("Hosting + Inference Cost", "$0 / mo (Free Tier)", help="Or ~$7/mo on a dedicated small CPU instance")
+    with c3:
+        with st.container(border=True):
+            st.metric("Per-Image Inference", "< 300 ms on CPU")
